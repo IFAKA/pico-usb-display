@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.13)
+set(PICO_BOARD pico2_w)
+include(pico_sdk_import.cmake)
+project(pico_usb_display C CXX ASM)
+set(CMAKE_C_STANDARD 11)
+pico_sdk_init()
+
+add_executable(pico_usb_display main.c display.c input.c gfx.c usb_descriptors.c)
+target_include_directories(pico_usb_display PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+target_compile_options(pico_usb_display PRIVATE -Wall -Wextra -O2)
+target_link_libraries(pico_usb_display pico_stdlib pico_unique_id tinyusb_device)
+pico_add_extra_outputs(pico_usb_display)

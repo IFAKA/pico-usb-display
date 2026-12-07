@@ -1,0 +1,19 @@
+// Tiny display API: push pixels to the Mac viewer over USB CDC.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "protocol.h"
+
+void display_init(void);                    // start USB; call once
+void display_poll(void);                    // service USB (called by the send/poll functions too)
+bool display_connected(void);               // true when the Mac viewer has the port open
+void display_set_format(uint8_t fmt);       // PX_FMT_RGB332 (default) or PX_FMT_RGB565
+uint8_t display_format(void);
+// Send a full frame in the current format (w*h*bpp bytes). Blocks until queued. false = dropped.
+bool display_send_frame(const uint8_t *px, uint16_t w, uint16_t h);
+// Send only the 8x8 tiles that differ between prev and cur (falls back to a full frame when
+// that is smaller, on the first frame and every 60 frames).
+bool display_send_frame_delta(const uint8_t *prev, const uint8_t *cur, uint16_t w, uint16_t h);
+void display_force_keyframe(void);
+void display_print(const char *fmt, ...) __attribute__((format(printf, 1, 2)));  // text line to the viewer
+uint64_t display_bytes_sent(void);
