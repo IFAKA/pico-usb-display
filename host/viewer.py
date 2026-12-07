@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--delta", action="store_true")
     ap.add_argument("--port")
     ap.add_argument("--scale", type=int, default=0)
+    ap.add_argument("--game", action="store_true", help="send every key (HID), the mouse and the wheel; Esc does not quit")
     a = ap.parse_args()
 
     demo = 0 if a.text else a.demo
@@ -60,16 +61,41 @@ def main():
               pygame.K_DOWN: "down", pygame.K_LEFT: "left", pygame.K_RIGHT: "right",
               pygame.K_SPACE: "space", pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter",
               pygame.K_z: "z", pygame.K_x: "x", pygame.K_k: "k", pygame.K_j: "j", pygame.K_q: "q", pygame.K_e: "e"}
+    grabbed = False
+
+    def grab(on):
+        nonlocal grabbed
+        grabbed = on
+        pygame.event.set_grab(on); pygame.mouse.set_visible(not on)
+        if on: pygame.mouse.get_rel()
+
     win, wsize, clock = None, None, pygame.time.Clock()
     t0, f0, b0 = time.time(), 0, 0
     title = ""
     while True:
         for e in pygame.event.get():
-            if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+            if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE and not a.game):
                 link.stop()
                 return
+            if a.game:
+                if e.type in (pygame.KEYDOWN, pygame.KEYUP) and 0 < getattr(e, "scancode", 0) < 256:
+                    link.send(hid_msg(e.scancode, e.type == pygame.KEYDOWN))
+                    if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
+                        grab(False)
+                elif e.type == pygame.MOUSEBUTTONDOWN and not grabbed and e.button in (1, 2, 3):
+                    grab(True)  # this click only captures the mouse
+                elif e.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and grabbed and e.button in (1, 2, 3):
+                    link.send(mbtn_msg({1: 0, 3: 1, 2: 2}[e.button], e.type == pygame.MOUSEBUTTONDOWN))
+                elif e.type == pygame.MOUSEWHEEL and e.y:
+                    link.send(wheel_msg(max(-127, min(127, e.y))))
+                continue
             if e.type in (pygame.KEYDOWN, pygame.KEYUP) and e.key in keymap:
                 link.send(key_msg(KEYS[keymap[e.key]], e.type == pygame.KEYDOWN))
+        if a.game and grabbed:
+            dx, dy = pygame.mouse.get_rel()
+            while dx or dy:
+                sx, sy = max(-127, min(127, dx)), max(-127, min(127, dy))
+                link.send(mouse_msg(sx, sy)); dx -= sx; dy -= sy
         with lock:
             rgb = canvas.rgb()
         if rgb is not None:

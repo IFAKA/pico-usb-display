@@ -111,6 +111,9 @@ If this project helps you, you can support it on Ko-fi: https://ko-fi.com/zfaka
 ```
 
 The real LIGHTKEEP game code (read from `games/console/lightkeep`, never changed) runs on the Mac with the bridge
-firmware code as its screen and keyboard. Keys: W A S D or arrows = move, K or Z = A, J or X = B,
-Space or Enter = Start, Q or E = Select, Esc = quit. Saves live in RAM and are lost when you quit.
+firmware code as its screen and input. The controls are the same as the original Mac window build:
+click the window to capture the mouse; mouse = look; W A S D = move; Space/Enter = A (jump, OK);
+Shift = sneak/back; left click = break, right click = use; wheel or Z / C = hotbar; E or Tab = inventory;
+arrows / F / G = D-pad; Esc = pause and frees the mouse (click again to capture); close the window to quit.
+Saves live in RAM and are lost when you quit.
 At the ASSUMED 1 MB/s link the simulator showed about 20 game steps per second (not a real-hardware number).

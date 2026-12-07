@@ -232,3 +232,19 @@ class Link:
                 pass
             self.ser = None
             time.sleep(0.5)
+
+
+def hid_msg(code, down):
+    return bytes([IN_SYNC, 3, code & 255, 1 if down else 0])
+
+
+def mouse_msg(dx, dy):
+    return bytes([IN_SYNC, 4, dx & 255, dy & 255])
+
+
+def mbtn_msg(b, down):
+    return bytes([IN_SYNC, 5, b, 1 if down else 0])
+
+
+def wheel_msg(n):
+    return bytes([IN_SYNC, 6, n & 255, 0])

@@ -24,7 +24,7 @@ bool input_poll(input_event *e) {
         msg[have++] = c;
         if (have == 4) {
             have = 0;
-            if (msg[1] == IN_KIND_KEY || msg[1] == IN_KIND_CMD) push(msg[1], msg[2], msg[3]);
+            if (msg[1] >= IN_KIND_KEY && msg[1] <= IN_KIND_WHEEL) push(msg[1], msg[2], msg[3]);
         }
     }
     if (qh == qt) return false;

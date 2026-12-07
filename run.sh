@@ -17,7 +17,7 @@ case "$1" in
   lightkeep) shift; rm -f /tmp/pico.port; ../lightkeep.sh >/dev/null || exit 1
     PICO_SIM_PORTFILE=/tmp/pico.port ../firmware/build-sim/lk_sim & FP=$!; trap 'kill $FP' EXIT INT
     while [ ! -s /tmp/pico.port ]; do sleep 0.1; done
-    $PY viewer.py --port "$(cat /tmp/pico.port)" --fmt 16 --size 320x240 "$@" ;;
+    $PY viewer.py --port "$(cat /tmp/pico.port)" --game --fmt 16 --size 320x240 "$@" ;;
   m5) exec $PY bench.py --out ../BENCH_RESULTS.md ;;
   m6) shift; exec $PY viewer.py --demo 4 --delta "$@" ;;
   *) exec $PY viewer.py "$@" ;;

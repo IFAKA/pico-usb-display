@@ -30,7 +30,9 @@ typedef struct __attribute__((packed)) {
 
 // ---- Mac -> Pico: fixed 4-byte messages ----
 #define IN_SYNC 0xA5
-enum { IN_KIND_KEY = 1, IN_KIND_CMD = 2 };
+enum { IN_KIND_KEY = 1, IN_KIND_CMD = 2, IN_KIND_HID = 3, IN_KIND_MOUSE = 4, IN_KIND_MBTN = 5, IN_KIND_WHEEL = 6 };
+// HID: code = USB HID key number (= SDL scancode), value 1/0.  MOUSE: code = dx, value = dy (int8 each, since the last message).
+// MBTN: code 0 left, 1 right, 2 middle, value 1/0.  WHEEL: code = notches (int8, + is up).
 // message = { IN_SYNC, kind, code, value }
 //   KEY: code = KEY_*, value = 1 down / 0 up
 //   CMD: code = CMD_*, value = argument

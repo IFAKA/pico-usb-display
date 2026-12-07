@@ -22,19 +22,37 @@ void hal_present_rect(const uint16_t *fb, rect_t r) {
 }
 void hal_audio(const int16_t *s, int n) { (void)s; (void)n; }
 
-static uint32_t down;  // bit per KEY_* id
-static uint16_t buttons(void) {
-#define K(id) ((down >> (id)) & 1)
-    uint16_t b = 0;
-    if (K(PXK_W) || K(PXK_UP))    b |= BTN_UP;
-    if (K(PXK_S) || K(PXK_DOWN))  b |= BTN_DOWN;
-    if (K(PXK_A) || K(PXK_LEFT))  b |= BTN_LEFT;
-    if (K(PXK_D) || K(PXK_RIGHT)) b |= BTN_RIGHT;
-    if (K(PXK_K) || K(PXK_Z))     b |= BTN_A;
-    if (K(PXK_J) || K(PXK_X))     b |= BTN_B;
-    if (K(PXK_SPACE) || K(PXK_ENTER)) b |= BTN_START;
-    if (K(PXK_Q) || K(PXK_E))     b |= BTN_SELECT;
-    return b;
+// The same controls as the Mac window build of the game (hal_sdl.c, sticks build): see README "Play LIGHTKEEP".
+static uint8_t hid[256];
+static int mdx, mdy, wheel, mbtn;
+static uint16_t tap;
+#define H(sc) hid[sc]
+
+static void fill(input_t *in) {
+    uint16_t held = 0;
+    for (int sc = 4; sc <= 101; sc++) if (hid[sc]) input_key_set(in, key_from_hid(sc));
+    for (int sc = 224; sc <= 231; sc++) if (hid[sc]) input_key_set(in, key_from_hid(sc));
+    in->lx = (int8_t)((H(7) ? 127 : 0) - (H(4) ? 127 : 0));   // D, A
+    in->ly = (int8_t)((H(26) ? 127 : 0) - (H(22) ? 127 : 0)); // W, S
+    in->mx = (int16_t)mdx; in->my = (int16_t)mdy; mdx = mdy = 0;
+    in->mbtn = (uint8_t)(mbtn & 7);
+    int w = wheel < -127 ? -127 : wheel > 127 ? 127 : wheel; in->wheel = (int8_t)w; wheel -= w;
+    if (H(82) || H(9))  held |= BTN_UP;      // up arrow, F
+    if (H(81) || H(10)) held |= BTN_DOWN;    // down arrow, G
+    if (H(80)) held |= BTN_LEFT;
+    if (H(79)) held |= BTN_RIGHT;
+    if (H(44) || H(40)) held |= BTN_A;       // space, enter
+    if (H(225) || H(229)) held |= BTN_SNEAK; // shift
+    if (H(29) || H(27)) held |= BTN_X;       // Z, X
+    if (H(6)) held |= BTN_Y;                 // C
+    if (H(5) || H(42)) held |= BTN_B;        // B, backspace
+    if (mbtn & 1) held |= BTN_R;             // left click
+    if (mbtn & 2) held |= BTN_L;             // right click
+    if (H(8) || H(11) || H(43)) held |= BTN_SELECT;  // E, H, Tab
+    if (H(16)) held |= BTN_SNEAK;            // M
+    if (H(20)) held |= BTN_KEY_L;            // Q
+    if (H(21)) held |= BTN_KEY_R;            // R
+    in->held = held | tap; tap = 0;
 }
 
 int main(void) {
@@ -45,11 +63,17 @@ int main(void) {
     uint64_t t0 = hal_time_us(), last = t0;
     while (1) {
         input_event e;
-        while (input_poll(&e))
-            if (e.kind == IN_KIND_KEY && e.code < 32) down = e.value ? down | (1u << e.code) : down & ~(1u << e.code);
+        while (input_poll(&e)) {
+            if (e.kind == IN_KIND_HID) {
+                if (e.value && !hid[e.code] && e.code == 41) tap |= BTN_START;  // Esc: pause
+                hid[e.code] = e.value;
+            } else if (e.kind == IN_KIND_MOUSE) { mdx += (int8_t)e.code; mdy += (int8_t)e.value; }
+            else if (e.kind == IN_KIND_MBTN && e.code < 3) mbtn = e.value ? mbtn | (1 << e.code) : mbtn & ~(1 << e.code);
+            else if (e.kind == IN_KIND_WHEEL) { int d = (int8_t)e.code; wheel += d; tap |= d > 0 ? BTN_X | BTN_WHEEL : BTN_Y | BTN_WHEEL; }
+        }
         input_t in;
         memset(&in, 0, sizeof in);
-        in.held = buttons();
+        fill(&in);
         runner_step(in);
         if (display_connected()) {
             display_send_frame_delta((const uint8_t *)prev, (const uint8_t *)lcd, SCREEN_W, SCREEN_H);
