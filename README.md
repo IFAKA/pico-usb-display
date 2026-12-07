@@ -87,3 +87,7 @@ Command messages (demo/format/size/delta) are only for the demo; a game ignores 
 ## Limits to expect (calculation, not a measurement)
 12 Mbit/s = 1.5 MB/s raw; USB bulk overhead means real throughput is lower. 32 KB/frame (240x135 8-bit) at
 1.0 MB/s would be ~30 fps; 16-bit or 320x240 are 2x and 2.4x bigger. Treat these as targets to compare to `BENCH_RESULTS.md`.
+
+## Support
+
+If this project helps you, you can support it on Ko-fi: https://ko-fi.com/zfaka
