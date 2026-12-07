@@ -56,6 +56,10 @@ Later flashes need no button: `./flash.sh` opens the Pico's serial port at 1200 
 Esc closes the viewer. Unplug/replug is handled: the viewer reconnects by itself. The port is
 `/dev/cu.usbmodem*`; pass `--port` if you have several.
 
+## Try it with no Pico (fake device)
+`./run.sh fake 3` runs the real viewer against `host/fake_pico.py`, a fake Pico that speaks the same protocol
+(demos 1-4, keys, delta; add `--fmt 16 --size 320x240 --delta`). Its fps/MB/s come from your Mac, **not from USB**; never quote them.
+
 ## Measured results
 **NOT MEASURED YET.** No Pico was connected when this was written. Run `./run.sh m5`; it measures
 (a) 240x135 16-bit, (b) 240x135 8-bit, (c) 320x240 8-bit, plus full vs delta for the sprite scene, and
