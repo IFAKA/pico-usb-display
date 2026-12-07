@@ -116,4 +116,5 @@ click the window to capture the mouse; mouse = look; W A S D = move; Space/Enter
 Shift = sneak/back; left click = break, right click = use; wheel or Z / C = hotbar; E or Tab = inventory;
 arrows / F / G = D-pad; Esc = pause and frees the mouse (click again to capture); close the window to quit.
 Saves live in RAM and are lost when you quit.
+Colors: 8-bit by default (half the bytes, so moving the camera is about twice as fast); `./run.sh lightkeep --fmt 16` gives full colors.
 At the ASSUMED 1 MB/s link the simulator showed about 20 game steps per second (not a real-hardware number).
