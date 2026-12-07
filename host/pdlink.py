@@ -44,7 +44,7 @@ class Parser:
     @staticmethod
     def _valid(h):
         _, typ, fmt, w, hh, _, plen, chk, _ = h
-        return (typ in (0, 1, 2) and fmt in (0, 1) and 0 < w <= 1024 and 0 < hh <= 1024 and plen <= 4 << 20
+        return (typ in (0, 1, 2, 3) and fmt in (0, 1) and 0 < w <= 1024 and 0 < hh <= 1024 and plen <= 4 << 20
                 and (typ == 0 and plen == w * hh * (fmt + 1) or typ != 0 and plen >= 8))
 
     def feed(self, data):
@@ -94,6 +94,33 @@ def frame_end(meta):
     return meta[0] != 2 or bool(meta[5] & 1)
 
 
+def unpack(p, w, h, bpp):
+    """Decode a PACKED payload (see firmware/protocol.h) into h*w*bpp bytes."""
+    row = w * bpp
+    buf = bytearray((h + 1) * row)  # row 0 is the black "row above" the picture
+    pos, i, n_p = row, 0, len(p)
+    end = (h + 1) * row
+    while i < n_p and pos < end:
+        c = p[i]
+        n = (c & 63) + 1
+        t = c >> 6
+        if t == 0:
+            m = n * bpp
+            buf[pos:pos + m] = p[i + 1:i + 1 + m]
+            i += 1 + m
+        elif t == 1:
+            n += 1
+            m = n * bpp
+            buf[pos:pos + m] = p[i + 1:i + 1 + bpp] * n
+            i += 1 + bpp
+        else:
+            m = n * bpp
+            buf[pos:pos + m] = buf[pos - row:pos - row + m]
+            i += 1
+        pos += m
+    return bytes(buf[row:])
+
+
 class Canvas:
     """Holds the current picture in the pico's native format and applies full/delta packets."""
 
@@ -106,6 +133,10 @@ class Canvas:
         typ, fmt, w, h = meta[:4]
         bpp = fmt + 1
         a = np.frombuffer(payload, np.uint8)
+        if typ == 3:
+            self.raw = np.frombuffer(unpack(payload, w, h, bpp), np.uint8).reshape(h, w, bpp).copy()
+            self.fmt = fmt
+            return True
         if typ == 0:
             self.raw = a.reshape(h, w, bpp).copy()
             self.fmt = fmt

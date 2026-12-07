@@ -59,6 +59,7 @@ static void fill(input_t *in) {
 int main(void) {
     display_init();
     display_set_format(PX_FMT_RGB565);
+    display_set_packed(true);
     runner_init();
     int frames = 0;
     uint64_t t0 = hal_time_us(), last = t0;

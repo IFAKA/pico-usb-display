@@ -9,7 +9,9 @@
 #define PX_MAGIC2 'F'
 #define PX_MAGIC3 '1'
 
-enum { PX_TYPE_FULL = 0, PX_TYPE_DELTA = 1, PX_TYPE_ROWS = 2 };
+enum { PX_TYPE_FULL = 0, PX_TYPE_DELTA = 1, PX_TYPE_ROWS = 2, PX_TYPE_PACKED = 3 };
+// PACKED = a whole frame, run-length coded in pixels (control byte, top 2 bits = kind, low 6 bits = n-1):
+//   00 literal: n pixels follow   01 repeat: the next pixel, n+1 times   10 copy: n pixels from the row above (row -1 is black)
 #define PX_FLAG_FRAME_END 1  // in 'reserved': last strip of a frame (ROWS packets)
 enum { PX_FMT_RGB332 = 0, PX_FMT_RGB565 = 1 };  // 1 and 2 bytes/pixel (565 little endian)
 

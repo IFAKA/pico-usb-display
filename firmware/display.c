@@ -86,6 +86,52 @@ bool display_send_rows(const uint8_t *px, uint16_t y, uint16_t rows, uint16_t w,
     return true;
 }
 
+
+// ---- packed frames: run-length coding in pixels, see protocol.h ----
+static bool packed_on;
+void display_set_packed(bool on) { packed_on = on; }
+static uint8_t pk[320 * 240 * 2 + 4096];
+static const uint8_t zero_row[320 * 2];
+
+// Encodes into pk, returns the byte count (0 if the frame is too big for pk).
+static uint32_t pack(const uint8_t *px, uint16_t w, uint16_t h) {
+    const uint32_t P = bpp(), N = (uint32_t)w * h, cap = w < 64 ? w : 64;
+    if (w > 320 || N * P + N / 64 + 64 > sizeof pk) return 0;
+#define PIX(i) (px + (size_t)(i) * P)
+#define ABOVE(i) ((i) < w ? zero_row : PIX((i) - w))
+#define EQ_A(i) (!memcmp(PIX(i), ABOVE(i), P))
+#define EQ_N(i) ((i) + 1 < N && !memcmp(PIX(i), PIX((i) + 1), P))
+    uint32_t o = 0, i = 0;
+    while (i < N) {
+        uint32_t a = 0, r = 1;
+        while (i + a < N && a < cap && EQ_A(i + a)) a++;
+        while (i + r < N && r < 65 && !memcmp(PIX(i), PIX(i + r), P)) r++;
+        if (a >= 2 && a >= r) { pk[o++] = (uint8_t)(0x80 | (a - 1)); i += a; }
+        else if (r >= 2) { pk[o++] = (uint8_t)(0x40 | (r - 2)); memcpy(pk + o, PIX(i), P); o += P; i += r; }
+        else {
+            uint32_t j = i + 1;
+            while (j < N && j - i < 64 && !((EQ_A(j) && j + 1 < N && EQ_A(j + 1)) || (EQ_N(j) ))) j++;
+            uint32_t n = j - i;
+            pk[o++] = (uint8_t)(n - 1);
+            memcpy(pk + o, PIX(i), n * P); o += n * P; i = j;
+        }
+    }
+    return o;
+}
+
+static bool send_packed_buf(uint32_t o, uint16_t w, uint16_t h) {
+    if (!send_header(PX_TYPE_PACKED, w, h, o, 0) || !tx(pk, o, true) || !send_trailer()) return fail();
+    tud_cdc_write_flush();
+    need_key = false; since_key = 0;
+    return true;
+}
+
+bool display_send_packed(const uint8_t *px, uint16_t w, uint16_t h) {
+    if (!display_connected()) return false;
+    uint32_t o = pack(px, w, h);
+    return o ? send_packed_buf(o, w, h) : display_send_frame(px, w, h);
+}
+
 typedef struct { uint16_t x, y, w, h; } rect_t;
 #define MAX_RECTS 1024
 static rect_t rects[MAX_RECTS];
@@ -103,7 +149,7 @@ static bool tile_differs(const uint8_t *a, const uint8_t *b, uint16_t w, uint16_
 
 bool display_send_frame_delta(const uint8_t *prev, const uint8_t *cur, uint16_t w, uint16_t h) {
     if (!display_connected()) return false;
-    if (need_key || ++since_key >= KEYFRAME_EVERY) return display_send_frame(cur, w, h);
+    if (need_key || ++since_key >= KEYFRAME_EVERY) return packed_on ? display_send_packed(cur, w, h) : display_send_frame(cur, w, h);
 
     // Pass 1: find changed tiles, merge horizontal runs into rectangles.
     int cols = (w + TILE - 1) / TILE, rows = (h + TILE - 1) / TILE, n = 0;
@@ -114,13 +160,17 @@ bool display_send_frame_delta(const uint8_t *prev, const uint8_t *cur, uint16_t 
             if (!tile_differs(prev, cur, w, h, tx_, ty)) { tx_++; continue; }
             int start = tx_;
             while (tx_ < cols && tile_differs(prev, cur, w, h, tx_, ty)) tx_++;
-            if (n == MAX_RECTS) return display_send_frame(cur, w, h);
+            if (n == MAX_RECTS) return packed_on ? display_send_packed(cur, w, h) : display_send_frame(cur, w, h);
             rect_t r = {(uint16_t)(start * TILE), (uint16_t)(ty * TILE), 0, 0};
             r.w = (uint16_t)(tx_ * TILE > w ? w - r.x : (tx_ - start) * TILE);
             r.h = (uint16_t)(r.y + TILE > h ? h - r.y : TILE);
             rects[n++] = r;
             len += 8 + (uint32_t)r.w * r.h * bpp();
         }
+    }
+    if (packed_on && len >= (uint32_t)w * h * bpp() / 8) {  // big change: the packed frame may be smaller
+        uint32_t o = pack(cur, w, h);
+        if (o && o < len) return send_packed_buf(o, w, h);
     }
     if (len >= (uint32_t)w * h * bpp()) return display_send_frame(cur, w, h);
 

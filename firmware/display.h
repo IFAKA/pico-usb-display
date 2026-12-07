@@ -18,6 +18,8 @@ bool display_send_frame_delta(const uint8_t *prev, const uint8_t *cur, uint16_t 
 // (w*rows*bpp bytes) at row y into a small buffer, send, reuse the buffer. Call with last=true for the
 // final strip of the frame. Needs no keyframe. Blocks until the strip is queued.
 bool display_send_rows(const uint8_t *px, uint16_t y, uint16_t rows, uint16_t w, uint16_t h, bool last);
+bool display_send_packed(const uint8_t *px, uint16_t w, uint16_t h);  // whole frame, run-length coded
+void display_set_packed(bool on);           // delta frames fall back to the packed frame (not a raw one) when it is smaller
 void display_force_keyframe(void);
 void display_print(const char *fmt, ...) __attribute__((format(printf, 1, 2)));  // text line to the viewer
 uint64_t display_bytes_sent(void);
