@@ -74,6 +74,7 @@ The bench reads headless (no drawing), so the viewer window can show a lower fps
   (tested offline in `host/tests/test_parser.py`). The Pico also gives up on a frame if the host stops reading for 300 ms.
 - Delta packets: list of rectangles `{x,y,w,h,pixels}` on an 8x8 tile grid. A full keyframe is sent on connect,
   after any dropped frame, and every 60 frames. A delta that would be larger than a full frame is sent as full.
+- ROWS packets (type 2) carry one strip `{0,y,w,rows,pixels}`, need no keyframe, and set a frame-end flag on the last strip. Use them when RAM is too small for a whole frame (`./run.sh fake 5` / demo 5).
 - Mac -> Pico: 4 bytes `0xA5, kind, code, value` (kind 1 = key, 2 = command). Keys: W A S D, arrows, space, enter.
 
 ## Pico-side API (milestone 7)
@@ -83,6 +84,7 @@ display_init();                                   // once
 display_set_format(PX_FMT_RGB332 /*or RGB565*/);
 display_send_frame(px, w, h);                     // full frame in the current format
 display_send_frame_delta(prev, cur, w, h);        // only changed tiles
+display_send_rows(strip, y, rows, w, h, last);    // no full frame buffer: stream 16-row strips as you draw them
 input_event e; while (input_poll(&e)) { if (e.kind == IN_KIND_KEY) /* e.code = KEY_*, e.value = down */ }
 ```
 `main.c` is the demo that uses it. A game replaces `render()` and keeps this loop.

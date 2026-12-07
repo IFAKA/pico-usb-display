@@ -58,14 +58,17 @@ void gfx_text(gfx_t *g, int x, int y, const char *s, uint8_t c, int scale) {
     }
 }
 
-void gfx_pattern(gfx_t *g, uint32_t t) {
+void gfx_pattern(gfx_t *g, uint32_t t) { gfx_pattern_at(g, t, 0); }
+
+void gfx_pattern_at(gfx_t *g, uint32_t t, int y0) {
     for (int y = 0; y < g->h; y++) {
+        int sy = y + y0;
         if (g->fmt) {
             uint16_t *p = (uint16_t *)g->buf + y * g->w;
-            for (int x = 0; x < g->w; x++) p[x] = lut565[(uint8_t)(x * 2 + y + t * 3)];
+            for (int x = 0; x < g->w; x++) p[x] = lut565[(uint8_t)(x * 2 + sy + t * 3)];
         } else {
             uint8_t *p = g->buf + y * g->w;
-            for (int x = 0; x < g->w; x++) p[x] = (uint8_t)(x * 2 + y + t * 3);
+            for (int x = 0; x < g->w; x++) p[x] = (uint8_t)(x * 2 + sy + t * 3);
         }
     }
 }

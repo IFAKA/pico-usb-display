@@ -10,8 +10,9 @@
 #define MAXH 240
 static uint8_t fb[2][MAXW * MAXH * 2] __attribute__((aligned(4)));
 
-enum { DEMO_TEXT, DEMO_BARS, DEMO_PATTERN, DEMO_SQUARE, DEMO_SPRITE };
+enum { DEMO_TEXT, DEMO_BARS, DEMO_PATTERN, DEMO_SQUARE, DEMO_SPRITE, DEMO_ROWS };
 static struct { uint8_t demo, fmt, size, delta; } cfg = {DEMO_TEXT, PX_FMT_RGB332, 0, 0};
+static uint8_t strip[MAXW * 16 * 2] __attribute__((aligned(4)));  // 16-row strip: the only buffer the rows demo needs
 static bool keys[16];
 static float sq_x = 100, sq_y = 60;
 static uint8_t sq_col = C_YELLOW;
@@ -115,6 +116,17 @@ int main(void) {
 
         uint16_t w, h;
         size_of(&w, &h);
+        if (cfg.demo == DEMO_ROWS) {  // no full frame buffer: draw and send 16 rows at a time
+            bool ok = true;
+            for (uint16_t y0 = 0; y0 < h && ok; y0 += 16) {
+                uint16_t rows = h - y0 < 16 ? h - y0 : 16;
+                gfx_t s = {strip, w, rows, cfg.fmt};
+                gfx_pattern_at(&s, frame, y0);
+                ok = display_send_rows(strip, y0, rows, w, h, y0 + rows >= h);
+            }
+            if (ok) { fps_frames++; frame++; }
+            goto stats;
+        }
         gfx_t g = {fb[cur], w, h, cfg.fmt};
         render(&g, frame, (now - t_last) / 1e6f);
         t_last = now;
@@ -123,6 +135,7 @@ int main(void) {
         if (ok) { cur ^= 1; fps_frames++; frame++; }
         // the frame we just sent is now the "previous" one for the next delta
 
+    stats:
         now = time_us_64();
         if (now - t_fps >= 1000000) {
             uint64_t b = display_bytes_sent();

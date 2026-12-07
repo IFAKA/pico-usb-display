@@ -10,4 +10,5 @@ void gfx_init(void);
 void gfx_rect(gfx_t *g, int x, int y, int w, int h, uint8_t c);
 void gfx_text(gfx_t *g, int x, int y, const char *s, uint8_t c, int scale);  // 5x7 font, upper case
 int  gfx_text_width(const char *s, int scale);
-void gfx_pattern(gfx_t *g, uint32_t t);  // full-screen moving colour pattern
+void gfx_pattern(gfx_t *g, uint32_t t);
+void gfx_pattern_at(gfx_t *g, uint32_t t, int y0);  // same pattern, g is a strip whose first row is screen row y0  // full-screen moving colour pattern

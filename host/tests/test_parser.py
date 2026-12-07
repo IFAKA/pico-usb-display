@@ -2,12 +2,12 @@
 import os, random, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import numpy as np
-from pdlink import Parser, Canvas, HDR
+from pdlink import Parser, Canvas, HDR, frame_end
 
 
-def packet(typ, fmt, w, h, seq, payload, bad_sum=False):
+def packet(typ, fmt, w, h, seq, payload, bad_sum=False, flags=0):
     hd = struct.pack("<4sBBHHHI", b"PXF1", typ, fmt, w, h, seq, len(payload))
-    hd += struct.pack("<HH", (sum(hd) & 0xFFFF) ^ 0x5A5A, 0)
+    hd += struct.pack("<HH", (sum(hd) & 0xFFFF) ^ 0x5A5A, flags)
     s = sum(payload) & 0xFFFFFFFF
     return hd + payload + struct.pack("<I", (s + 1) & 0xFFFFFFFF if bad_sum else s)
 
@@ -55,6 +55,21 @@ def test_delta_and_rgb():
     assert tuple(c.rgb()[16, 8]) == (255, 0, 0)
     c.apply((0, 1, 2, 1, 3), struct.pack("<2H", 0xF800, 0x001F))
     assert tuple(c.rgb()[0, 0]) == (255, 0, 0) and tuple(c.rgb()[0, 1]) == (0, 0, 255)
+
+
+def test_rows_strips_without_keyframe():
+    w, h = 240, 135
+    img = np.arange(w * h, dtype=np.uint32).astype(np.uint8).reshape(h, w)
+    data, ends = b"", 0
+    for y0 in range(0, h, 16):
+        rows = min(16, h - y0)
+        pl = struct.pack("<4H", 0, y0, w, rows) + img[y0:y0 + rows].tobytes()
+        data += packet(2, 0, w, h, y0, pl, flags=1 if y0 + rows >= h else 0)
+    c, p = Canvas(), Parser()
+    for kind, meta, pl in [e for e in p.feed(data) if e[0] == "packet"]:
+        assert c.apply(meta, pl)
+        ends += frame_end(meta)
+    assert ends == 1 and np.array_equal(c.raw[..., 0], img)
 
 
 if __name__ == "__main__":

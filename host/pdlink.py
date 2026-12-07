@@ -44,8 +44,8 @@ class Parser:
     @staticmethod
     def _valid(h):
         _, typ, fmt, w, hh, _, plen, chk, _ = h
-        return (typ in (0, 1) and fmt in (0, 1) and 0 < w <= 1024 and 0 < hh <= 1024 and plen <= 4 << 20
-                and (typ == 1 or plen == w * hh * (fmt + 1)))
+        return (typ in (0, 1, 2) and fmt in (0, 1) and 0 < w <= 1024 and 0 < hh <= 1024 and plen <= 4 << 20
+                and (typ == 0 and plen == w * hh * (fmt + 1) or typ != 0 and plen >= 8))
 
     def feed(self, data):
         """Returns a list of ('text', str) and ('packet', (type, fmt, w, h, seq), payload) events."""
@@ -83,10 +83,15 @@ class Parser:
                 pos = i + 4  # corrupt payload: drop it and look for the next magic
                 continue
             self.packets += 1
-            out.append(("packet", (h[1], h[2], h[3], h[4], h[5]), payload))
+            out.append(("packet", (h[1], h[2], h[3], h[4], h[5], h[8]), payload))
             pos = end
         del buf[:pos]
         return out
+
+
+def frame_end(meta):
+    """True when this packet completes a frame (every packet, except ROWS strips before the last one)."""
+    return meta[0] != 2 or bool(meta[5] & 1)
 
 
 class Canvas:
@@ -98,7 +103,7 @@ class Canvas:
         self.delta_skipped = 0
 
     def apply(self, meta, payload):
-        typ, fmt, w, h, _ = meta
+        typ, fmt, w, h = meta[:4]
         bpp = fmt + 1
         a = np.frombuffer(payload, np.uint8)
         if typ == 0:
@@ -106,8 +111,11 @@ class Canvas:
             self.fmt = fmt
             return True
         if self.raw is None or self.raw.shape != (h, w, bpp):
-            self.delta_skipped += 1  # no matching keyframe yet
-            return False
+            if typ != 2:
+                self.delta_skipped += 1  # no matching keyframe yet
+                return False
+            self.raw = np.zeros((h, w, bpp), np.uint8)  # strips need no keyframe: start from black
+            self.fmt = fmt
         o = 0
         while o + 8 <= len(a):
             x, y, rw, rh = struct.unpack_from("<4H", payload, o)

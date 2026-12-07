@@ -11,6 +11,7 @@ CONFIGS = [  # name, demo, fmt(0/1), size(0/1), delta
     ("(d2) sprite scene 240x135 8-bit, delta", 4, 0, 0, 1),
     ("(e1) sprite scene 320x240 8-bit, full", 4, 0, 1, 0),
     ("(e2) sprite scene 320x240 8-bit, delta", 4, 0, 1, 1),
+    ("(g) rows streaming 240x135 8-bit, no frame buffer", 5, 0, 0, 0),
     ("(f1) sprite scene 240x135 16-bit, full", 4, 1, 0, 0),
     ("(f2) sprite scene 240x135 16-bit, delta", 4, 1, 0, 1),
 ]
@@ -22,7 +23,7 @@ def measure(link, cfg, secs, warm):
 
     def on_event(ev):
         if ev[0] == "packet":
-            st["n"] += 1
+            st["n"] += frame_end(ev[1])
             st["b"] += len(ev[2])
         elif ev[1].startswith("PICO"):
             st["pico"] = ev[1]

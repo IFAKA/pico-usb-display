@@ -9,7 +9,8 @@
 #define PX_MAGIC2 'F'
 #define PX_MAGIC3 '1'
 
-enum { PX_TYPE_FULL = 0, PX_TYPE_DELTA = 1 };
+enum { PX_TYPE_FULL = 0, PX_TYPE_DELTA = 1, PX_TYPE_ROWS = 2 };
+#define PX_FLAG_FRAME_END 1  // in 'reserved': last strip of a frame (ROWS packets)
 enum { PX_FMT_RGB332 = 0, PX_FMT_RGB565 = 1 };  // 1 and 2 bytes/pixel (565 little endian)
 
 typedef struct __attribute__((packed)) {
@@ -20,10 +21,11 @@ typedef struct __attribute__((packed)) {
     uint16_t seq;          // frame counter, wraps
     uint32_t payload_len;  // bytes between header and trailer
     uint16_t hdr_check;    // (sum of header bytes 0..15) ^ 0x5A5A
-    uint16_t reserved;
-} px_header_t;             // 20 bytes
+    uint16_t reserved;     // PX_FLAG_*
+} px_header_t;  // hdr_check covers bytes 0..15 only             // 20 bytes
 // Payload FULL : w*h*bpp pixel bytes, row-major.
 // Payload DELTA: repeated { u16 x, y, w, h; w*h*bpp pixel bytes } rectangles.
+// Payload ROWS : one rectangle {0, y, w, rows, pixels}; needs no keyframe and no full frame buffer on the Pico.
 // Trailer: u32 little endian = sum of all payload bytes mod 2^32.
 
 // ---- Mac -> Pico: fixed 4-byte messages ----

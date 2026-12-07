@@ -14,6 +14,10 @@ bool display_send_frame(const uint8_t *px, uint16_t w, uint16_t h);
 // Send only the 8x8 tiles that differ between prev and cur (falls back to a full frame when
 // that is smaller, on the first frame and every 60 frames).
 bool display_send_frame_delta(const uint8_t *prev, const uint8_t *cur, uint16_t w, uint16_t h);
+// Stream a frame in horizontal strips so the game needs no full frame buffer: draw `rows` rows
+// (w*rows*bpp bytes) at row y into a small buffer, send, reuse the buffer. Call with last=true for the
+// final strip of the frame. Needs no keyframe. Blocks until the strip is queued.
+bool display_send_rows(const uint8_t *px, uint16_t y, uint16_t rows, uint16_t w, uint16_t h, bool last);
 void display_force_keyframe(void);
 void display_print(const char *fmt, ...) __attribute__((format(printf, 1, 2)));  // text line to the viewer
 uint64_t display_bytes_sent(void);

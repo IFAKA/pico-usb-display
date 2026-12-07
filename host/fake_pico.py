@@ -10,11 +10,20 @@ FPS_CAP = 30
 SIZES = {0: (240, 135), 1: (320, 240)}
 
 
-def packet(typ, fmt, w, h, seq, payload):
+def packet(typ, fmt, w, h, seq, payload, flags=0):
     hd = struct.pack("<4sBBHHHI", b"PXF1", typ, fmt, w, h, seq, len(payload))
-    hd += struct.pack("<HH", (sum(hd) & 0xFFFF) ^ 0x5A5A, 0)
+    hd += struct.pack("<HH", (sum(hd) & 0xFFFF) ^ 0x5A5A, flags)
     s = int(np.frombuffer(payload, np.uint8).sum(dtype=np.uint64)) & 0xFFFFFFFF
     return hd + payload + struct.pack("<I", s)
+
+
+def wr(m, data):
+    data = memoryview(data)
+    while len(data):
+        try:
+            data = data[os.write(m, data):]
+        except BlockingIOError:
+            time.sleep(0.001)
 
 
 def to565(img):
@@ -90,14 +99,14 @@ def main():
         if cfg["demo"] == 0:
             if now - t_fps >= 1:
                 t_fps = now
-                os.write(m, f"FAKE pico, uptime {int(now)} s\n".encode())
+                wr(m, f"FAKE pico, uptime {int(now)} s\n".encode())
             time.sleep(0.02)
             continue
         w, h = SIZES[cfg["size"]]
         dt, t_last = now - t_last, now
         if cfg["demo"] == 1:
             img = bars(w, h)
-        elif cfg["demo"] == 2:
+        elif cfg["demo"] in (2, 5):
             img = ((np.arange(w) * 2)[None, :] + np.arange(h)[:, None] + frame * 3).astype(np.uint8)
         elif cfg["demo"] == 3:
             v = 90 * dt
@@ -118,22 +127,25 @@ def main():
             img[py + 4:py + 20, px + 4:px + 20] = 0xE0
         cur = (to565(img) if cfg["fmt"] else img[..., None]).copy()
         fmt, bpp = cfg["fmt"], cfg["fmt"] + 1
-        if cfg["delta"] and prev is not None and prev.shape == cur.shape and since_key < 60:
+        if cfg["demo"] == 5:  # strips of 16 rows, like display_send_rows()
+            data = b""
+            for y0 in range(0, h, 16):
+                rows = min(16, h - y0)
+                data += packet(2, fmt, w, h, seq & 0xFFFF, struct.pack("<4H", 0, y0, w, rows) + cur[y0:y0 + rows].tobytes(),
+                               1 if y0 + rows >= h else 0)
+                seq += 1
+            prev, since_key = None, 0
+        elif cfg["delta"] and prev is not None and prev.shape == cur.shape and since_key < 60:
             pl = delta_payload(prev, cur, bpp)
             data = packet(1, fmt, w, h, seq & 0xFFFF, pl) if len(pl) < cur.size else packet(0, fmt, w, h, seq & 0xFFFF, cur.tobytes())
             since_key += 1
         else:
             data, since_key = packet(0, fmt, w, h, seq & 0xFFFF, cur.tobytes()), 0
-        data = memoryview(data)
-        while len(data):
-            try:
-                data = data[os.write(m, data):]
-            except BlockingIOError:
-                time.sleep(0.001)
+        wr(m, data)
         prev, seq, frame = cur, seq + 1, frame + 1
         nf += 1
         if now - t_fps >= 1:
-            os.write(m, f"FAKE fps={nf} (not USB)\n".encode())
+            wr(m, f"FAKE fps={nf} (not USB)\n".encode())
             t_fps, nf = now, 0
         time.sleep(max(0, 1 / FPS_CAP - (time.time() - now)))
 

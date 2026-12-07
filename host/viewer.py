@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pico display viewer: shows frames from the Pico, sends key presses back.
   viewer.py --text            console only: print the text lines the Pico sends (milestone 1)
-  viewer.py --demo 1          window; demo 1 bars, 2 pattern, 3 square (keys), 4 sprite
+  viewer.py --demo 1          window; demo 1 bars, 2 pattern, 3 square (keys), 4 sprite, 5 pattern streamed as strips
 Options: --fmt 8|16  --size 240x135|320x240  --delta  --port /dev/cu.usbmodemXXXX  --scale N
 """
 import argparse, sys, threading, time
@@ -51,7 +51,7 @@ def main():
         else:
             with lock:
                 canvas.apply(ev[1], ev[2])
-            stat["frames"] += 1
+            stat["frames"] += frame_end(ev[1])
             stat["bytes"] += len(ev[2]) + 24
 
     link = Link(a.port, on_event, cfg).start()
