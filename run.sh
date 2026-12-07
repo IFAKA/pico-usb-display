@@ -1,4 +1,5 @@
 #!/bin/sh
+# ./run.sh sim  [demo 1-5] [opts]  (REAL firmware C code on the Mac, link throttled to an assumed 1 MB/s)
 # ./run.sh fake [demo 1-4] [viewer options]  (no Pico: fake device, speed is NOT USB)
 # ./run.sh m1 | m2 | m3 | m4 | m5 (benchmark, headless) | m6 (delta) | any viewer.py options
 cd "$(dirname "$0")/host" || exit 1
@@ -8,7 +9,10 @@ case "$1" in
   m2) exec $PY viewer.py --demo 1 ;;
   m3) exec $PY viewer.py --demo 2 ;;
   m4) exec $PY viewer.py --demo 3 ;;
-  fake) shift; D=${1:-3}; [ $# -gt 0 ] && shift; rm -f /tmp/fakepico.port; $PY fake_pico.py /tmp/fakepico.port & FP=$!; trap 'kill $FP' EXIT INT; while [ ! -s /tmp/fakepico.port ]; do sleep 0.1; done; $PY viewer.py --port "$(cat /tmp/fakepico.port)" --demo $D "$@" ;;
+  fake|sim) K=$1; shift; D=${1:-3}; [ $# -gt 0 ] && shift; rm -f /tmp/pico.port
+    if [ "$K" = sim ]; then ../sim.sh >/dev/null || exit 1; PICO_SIM_PORTFILE=/tmp/pico.port ../firmware/build-sim/pico_sim & else $PY fake_pico.py /tmp/pico.port & fi
+    FP=$!; trap 'kill $FP' EXIT INT; while [ ! -s /tmp/pico.port ]; do sleep 0.1; done
+    $PY viewer.py --port "$(cat /tmp/pico.port)" --demo $D "$@" ;;
   m5) exec $PY bench.py --out ../BENCH_RESULTS.md ;;
   m6) shift; exec $PY viewer.py --demo 4 --delta "$@" ;;
   *) exec $PY viewer.py "$@" ;;

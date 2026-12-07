@@ -2,3 +2,4 @@
 firmware/build/
 __pycache__/
 .DS_Store
+firmware/build-sim/

@@ -56,7 +56,13 @@ Later flashes need no button: `./flash.sh` opens the Pico's serial port at 1200 
 Esc closes the viewer. Unplug/replug is handled: the viewer reconnects by itself. The port is
 `/dev/cu.usbmodem*`; pass `--port` if you have several.
 
-## Try it with no Pico (fake device)
+## Try it with no Pico, using the REAL firmware code (simulator)
+`./run.sh sim 3` compiles the real firmware C files (`main.c`, `display.c`, `input.c`, `gfx.c`) for the Mac, with USB
+replaced by a virtual serial port (`firmware/sim/`), and opens the real viewer on it. Demos 1-5 and `--fmt 16 --size 320x240 --delta` work.
+The link is throttled to an **assumed** 1 MB/s (`PICO_SIM_MBPS`), so fps here is a rehearsal, **not a measurement**; the CPU is the Mac's, not the Pico's.
+It exercises the real packet, delta, strip and key code. It cannot test USB, the descriptors or Pico timing.
+
+## Try it with a Python fake Pico
 `./run.sh fake 3` runs the real viewer against `host/fake_pico.py`, a fake Pico that speaks the same protocol
 (demos 1-4, keys, delta; add `--fmt 16 --size 320x240 --delta`). Its fps/MB/s come from your Mac, **not from USB**; never quote them.
 
