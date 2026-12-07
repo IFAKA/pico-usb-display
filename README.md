@@ -103,3 +103,14 @@ Command messages (demo/format/size/delta) are only for the demo; a game ignores 
 ## Support
 
 If this project helps you, you can support it on Ko-fi: https://ko-fi.com/zfaka
+
+## Play LIGHTKEEP through the bridge (no Pico needed)
+
+```sh
+./run.sh lightkeep
+```
+
+The real LIGHTKEEP game code (read from `games/console/lightkeep`, never changed) runs on the Mac with the bridge
+firmware code as its screen and keyboard. Keys: W A S D or arrows = move, K or Z = A, J or X = B,
+Space or Enter = Start, Q or E = Select, Esc = quit. Saves live in RAM and are lost when you quit.
+At the ASSUMED 1 MB/s link the simulator showed about 20 game steps per second (not a real-hardware number).

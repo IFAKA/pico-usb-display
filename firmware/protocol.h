@@ -34,7 +34,7 @@ enum { IN_KIND_KEY = 1, IN_KIND_CMD = 2 };
 // message = { IN_SYNC, kind, code, value }
 //   KEY: code = KEY_*, value = 1 down / 0 up
 //   CMD: code = CMD_*, value = argument
-enum { KEY_W = 1, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_ENTER };
+enum { PXK_W = 1, PXK_A, PXK_S, PXK_D, PXK_UP, PXK_DOWN, PXK_LEFT, PXK_RIGHT, PXK_SPACE, PXK_ENTER, PXK_Z, PXK_X, PXK_K, PXK_J, PXK_Q, PXK_E };
 enum { CMD_DEMO = 1, CMD_FORMAT = 2, CMD_SIZE = 3, CMD_DELTA = 4 };
 // CMD_DEMO: 0 text, 1 static bars, 2 moving pattern, 3 key-controlled square, 4 bouncing sprite
 // CMD_FORMAT: 0 RGB332, 1 RGB565.  CMD_SIZE: 0 = 240x135, 1 = 320x240.  CMD_DELTA: 0/1.

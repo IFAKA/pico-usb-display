@@ -58,7 +58,8 @@ def main():
     pygame.init()
     keymap = {pygame.K_w: "w", pygame.K_a: "a", pygame.K_s: "s", pygame.K_d: "d", pygame.K_UP: "up",
               pygame.K_DOWN: "down", pygame.K_LEFT: "left", pygame.K_RIGHT: "right",
-              pygame.K_SPACE: "space", pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter"}
+              pygame.K_SPACE: "space", pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter",
+              pygame.K_z: "z", pygame.K_x: "x", pygame.K_k: "k", pygame.K_j: "j", pygame.K_q: "q", pygame.K_e: "e"}
     win, wsize, clock = None, None, pygame.time.Clock()
     t0, f0, b0 = time.time(), 0, 0
     title = ""

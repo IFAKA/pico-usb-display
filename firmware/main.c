@@ -42,10 +42,10 @@ static void render(gfx_t *g, uint32_t frame, float dt) {
     case DEMO_PATTERN: gfx_pattern(g, frame); break;
     case DEMO_SQUARE: {
         float v = 90.0f * dt;
-        if (keys[KEY_W] || keys[KEY_UP]) sq_y -= v;
-        if (keys[KEY_S] || keys[KEY_DOWN]) sq_y += v;
-        if (keys[KEY_A] || keys[KEY_LEFT]) sq_x -= v;
-        if (keys[KEY_D] || keys[KEY_RIGHT]) sq_x += v;
+        if (keys[PXK_W] || keys[PXK_UP]) sq_y -= v;
+        if (keys[PXK_S] || keys[PXK_DOWN]) sq_y += v;
+        if (keys[PXK_A] || keys[PXK_LEFT]) sq_x -= v;
+        if (keys[PXK_D] || keys[PXK_RIGHT]) sq_x += v;
         if (sq_x < 0) sq_x = 0;
         if (sq_y < 0) sq_y = 0;
         if (sq_x > g->w - 16) sq_x = g->w - 16;
@@ -98,8 +98,8 @@ int main(void) {
             if (e.kind == IN_KIND_CMD) apply_cmd(e.code, e.value);
             else if (e.code < 16) {
                 keys[e.code] = e.value;
-                if (e.value && e.code == KEY_SPACE) sq_col = (uint8_t)(sq_col * 5 + 0x31) | 0x40;
-                if (e.value && e.code == KEY_ENTER) { sq_x = 100; sq_y = 60; }
+                if (e.value && e.code == PXK_SPACE) sq_col = (uint8_t)(sq_col * 5 + 0x31) | 0x40;
+                if (e.value && e.code == PXK_ENTER) { sq_x = 100; sq_y = 60; }
             }
         }
         uint64_t now = time_us_64();

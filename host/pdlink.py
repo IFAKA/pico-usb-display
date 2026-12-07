@@ -5,7 +5,7 @@ import numpy as np
 MAGIC = b"PXF1"
 HDR = struct.Struct("<4sBBHHHIHH")  # 20 bytes
 IN_SYNC = 0xA5
-KEYS = {"w": 1, "a": 2, "s": 3, "d": 4, "up": 5, "down": 6, "left": 7, "right": 8, "space": 9, "enter": 10}
+KEYS = {"w": 1, "a": 2, "s": 3, "d": 4, "up": 5, "down": 6, "left": 7, "right": 8, "space": 9, "enter": 10, "z": 11, "x": 12, "k": 13, "j": 14, "q": 15, "e": 16}
 CMD_DEMO, CMD_FORMAT, CMD_SIZE, CMD_DELTA = 1, 2, 3, 4
 SIZES = {0: (240, 135), 1: (320, 240)}
 
